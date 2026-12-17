@@ -6,6 +6,8 @@
   (:use :common-lisp :alexandria :global-vars)
   #+abcl
   (:import-from :java #:jnew #:jcall #:jclass #:jmethod)
+  #+miser
+  (:import-from :miser-thread #:timeout)
   #+sbcl
   (:import-from :sb-ext #:timeout)
 

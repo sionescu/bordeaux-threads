@@ -35,7 +35,7 @@ Distributed under the MIT license (see LICENSE file)
 
 ;;; Timeouts
 
-#-sbcl
+#-(or miser sbcl)
 (define-condition timeout (serious-condition)
   ((length :initform nil
              :initarg :length
@@ -46,11 +46,11 @@ Distributed under the MIT license (see LICENSE file)
                          (timeout-length c))
                  (format s "A timeout occurred.")))))
 
-#-sbcl
+#-(or miser sbcl)
 (define-condition interrupt ()
   ((tag :initarg :tag :reader interrupt-tag)))
 
-#-(or sbcl genera)
+#-(or genera miser sbcl)
 (defmacro with-timeout ((timeout) &body body)
   "Execute `BODY' and signal a condition of type TIMEOUT if the execution of
 BODY does not complete within `TIMEOUT' seconds. On implementations which do not
@@ -97,7 +97,7 @@ support WITH-TIMEOUT natively and don't support threads either it has no effect.
   condition-variable
   counter)
 
-#-(or ccl sbcl)
+#-(or ccl miser sbcl)
 (deftype semaphore ()
   '%semaphore)
 

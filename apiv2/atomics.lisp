@@ -22,11 +22,42 @@
              (eql ,tmp (mp:compare-and-swap ,place ,tmp ,new))))
   #+genera `(sys:store-conditional (scl:locf ,place) ,old ,new)
   #+lispworks `(system:compare-and-swap ,place ,old ,new)
+  #+miser (with-gensyms (tmp-old tmp-new cur)
+            `(let ((,tmp-old ,old)
+                   (,tmp-new ,new))
+               (cond ((and (typep ,tmp-old 'fixnum) (typep ,tmp-new 'fixnum))
+                      (eq ,tmp-old
+                          (miser-thread:compare-and-swap ,place ,tmp-old ,tmp-new)))
+                     (t
+                      ;; Miser's CAS compares by EQ. For equal but distinct
+                      ;; bignums, retry with the exact object read from PLACE.
+                      (loop
+                        (let ((,cur ,place))
+                          (unless (= ,cur ,tmp-old)
+                            (return nil))
+                          (when (eq (miser-thread:compare-and-swap ,place ,cur ,tmp-new)
+                                    ,cur)
+                            (return t))))))))
   #+sbcl (with-gensyms (tmp)
            `(let ((,tmp ,old))
               (eql ,tmp (sb-ext:compare-and-swap ,place ,old ,new))))
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl genera lispworks miser sbcl)
   (signal-not-implemented 'atomic-cas))
+
+#+miser
+(defmacro %atomic-add (place delta)
+  ;; Miser's native atomic arithmetic wraps at fixnum width. Retry the
+  ;; unsigned 64-bit update if another thread changes PLACE before the swap.
+  (with-gensyms (amount old sum new)
+    `(let ((,amount ,delta))
+       (loop
+         (let* ((,old ,place)
+                (,sum (+ ,old ,amount))
+                (,new (if (and (typep ,sum 'fixnum) (>= ,sum 0))
+                          ,sum
+                          (logand ,sum #xFFFFFFFFFFFFFFFF))))
+           (when (eq (miser-thread:compare-and-swap ,place ,old ,new) ,old)
+             (return ,new)))))))
 
 (defmacro atomic-decf (place &optional (delta 1))
   (declare (ignorable place delta))
@@ -37,8 +68,9 @@
   #+ecl `(- (mp:atomic-decf ,place ,delta) ,delta)
   #+genera `(process:atomic-decf ,place ,delta)
   #+lispworks `(system:atomic-decf ,place ,delta)
+  #+miser `(%atomic-add ,place (- ,delta))
   #+sbcl `(- (sb-ext:atomic-decf ,place ,delta) ,delta)
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl genera lispworks miser sbcl)
   (signal-not-implemented 'atomic-decf))
 
 (defmacro atomic-incf (place &optional (delta 1))
@@ -50,8 +82,9 @@
   #+ecl `(+ (mp:atomic-incf ,place ,delta) ,delta)
   #+genera `(process:atomic-incf ,place ,delta)
   #+lispworks `(system:atomic-incf ,place ,delta)
+  #+miser `(%atomic-add ,place ,delta)
   #+sbcl `(+ (sb-ext:atomic-incf ,place ,delta) ,delta)
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl genera lispworks miser sbcl)
   (signal-not-implemented 'atomic-incf))
 
 (deftype %atomic-integer-value ()
@@ -65,7 +98,7 @@
 increment, decrement and swap.
 The counter is a machine word: 32/64 bits depending on CPU."
 
-  #+(or allegro ccl clasp ecl genera lispworks)
+  #+(or allegro ccl clasp ecl genera lispworks miser)
   (cell (make-array 1 :element-type t))
   #+(or amilisp clisp cmu sbcl)
   (cell 0 :type %atomic-integer-value)
@@ -76,16 +109,16 @@ The counter is a machine word: 32/64 bits depending on CPU."
   (print-unreadable-object (aint stream :type t :identity t)
     (format stream "~S" (atomic-integer-value aint))))
 
-#-(or allegro ccl clasp cmu amilisp clisp ecl genera lispworks sbcl)
+#-(or allegro ccl clasp cmu amilisp clisp ecl genera lispworks miser sbcl)
 (mark-not-implemented 'make-atomic-integer)
 (defun make-atomic-integer (&key (value 0))
   "Create an `ATOMIC-INTEGER` with initial value `VALUE`"
   (check-type value %atomic-integer-value)
-  #+(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks sbcl)
+  #+(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks miser sbcl)
   (let ((aint (%make-atomic-integer)))
     (setf (atomic-integer-value aint) value)
     aint)
-  #-(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks miser sbcl)
   (signal-not-implemented 'make-atomic-integer))
 
 (defun atomic-integer-compare-and-swap (atomic-integer old new)
