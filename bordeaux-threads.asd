@@ -16,6 +16,7 @@
         (and ecl threads)
         genera
         mezzano
+        miser
         mkcl
         lispworks
         (and digitool ccl-5.1)
@@ -25,6 +26,10 @@
 
 #-thread-support
 (error "This implementation is unsupported.")
+
+#+miser
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (require "miser-thread"))
 
 (defsystem :bordeaux-threads
   :author "Stelian Ionescu <sionescu@cddr.org>"
@@ -53,6 +58,7 @@
                          (:file "impl-ecl" :if-feature :ecl)
                          (:file "impl-genera" :if-feature :genera)
                          (:file "impl-mezzano" :if-feature :mezzano)
+                         (:file "impl-miser" :if-feature :miser)
                          (:file "impl-mkcl" :if-feature :mkcl)
                          (:file "impl-lispworks" :if-feature :lispworks)
                          (:file "impl-mcl" :if-feature :digitool)
@@ -81,6 +87,7 @@
                          (:file "impl-ecl" :if-feature :ecl)
                          (:file "impl-genera" :if-feature :genera)
                          (:file "impl-mezzano" :if-feature :mezzano)
+                         (:file "impl-miser" :if-feature :miser)
                          (:file "impl-mkcl" :if-feature :mkcl)
                          (:file "impl-lispworks" :if-feature :lispworks)
                          (:file "impl-mcl" :if-feature :digitool)
