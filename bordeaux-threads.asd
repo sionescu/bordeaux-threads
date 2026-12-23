@@ -14,6 +14,7 @@
         (and cmu mp)
         corman
         (and ecl threads)
+        egcl
         genera
         mezzano
         mkcl
@@ -79,6 +80,7 @@
                          (:file "impl-cmucl" :if-feature :cmu)
                          (:file "impl-corman" :if-feature :corman)
                          (:file "impl-ecl" :if-feature :ecl)
+                         (:file "impl-egcl" :if-feature :egcl)
                          (:file "impl-genera" :if-feature :genera)
                          (:file "impl-mezzano" :if-feature :mezzano)
                          (:file "impl-mkcl" :if-feature :mkcl)
