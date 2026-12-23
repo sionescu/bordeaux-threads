@@ -20,12 +20,15 @@
   #+ecl (with-gensyms (tmp)
           `(let ((,tmp ,old))
              (eql ,tmp (mp:compare-and-swap ,place ,tmp ,new))))
+  #+egcl (with-gensyms (tmp)
+           `(let ((,tmp ,old))
+              (eql ,tmp (egcl-ext:cas ,place ,tmp ,new))))
   #+genera `(sys:store-conditional (scl:locf ,place) ,old ,new)
   #+lispworks `(system:compare-and-swap ,place ,old ,new)
   #+sbcl (with-gensyms (tmp)
            `(let ((,tmp ,old))
               (eql ,tmp (sb-ext:compare-and-swap ,place ,old ,new))))
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl egcl genera lispworks sbcl)
   (signal-not-implemented 'atomic-cas))
 
 (defmacro atomic-decf (place &optional (delta 1))
@@ -35,10 +38,11 @@
   #+clasp `(mp:atomic-decf ,place ,delta)
   #+cmu `(mp:atomic-decf ,place ,delta)
   #+ecl `(- (mp:atomic-decf ,place ,delta) ,delta)
+  #+egcl `(- (egcl-ext:atomic-decf ,place ,delta) ,delta)
   #+genera `(process:atomic-decf ,place ,delta)
   #+lispworks `(system:atomic-decf ,place ,delta)
   #+sbcl `(- (sb-ext:atomic-decf ,place ,delta) ,delta)
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl egcl genera lispworks sbcl)
   (signal-not-implemented 'atomic-decf))
 
 (defmacro atomic-incf (place &optional (delta 1))
@@ -48,10 +52,11 @@
   #+clasp `(mp:atomic-incf ,place ,delta)
   #+cmu `(mp:atomic-incf ,place ,delta)
   #+ecl `(+ (mp:atomic-incf ,place ,delta) ,delta)
+  #+egcl `(+ (egcl-ext:atomic-incf ,place ,delta) ,delta)
   #+genera `(process:atomic-incf ,place ,delta)
   #+lispworks `(system:atomic-incf ,place ,delta)
   #+sbcl `(+ (sb-ext:atomic-incf ,place ,delta) ,delta)
-  #-(or allegro ccl clasp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp cmu ecl egcl genera lispworks sbcl)
   (signal-not-implemented 'atomic-incf))
 
 (deftype %atomic-integer-value ()
@@ -65,7 +70,7 @@
 increment, decrement and swap.
 The counter is a machine word: 32/64 bits depending on CPU."
 
-  #+(or allegro ccl clasp ecl genera lispworks)
+  #+(or allegro ccl clasp ecl egcl genera lispworks)
   (cell (make-array 1 :element-type t))
   #+(or amilisp clisp cmu sbcl)
   (cell 0 :type %atomic-integer-value)
@@ -76,16 +81,16 @@ The counter is a machine word: 32/64 bits depending on CPU."
   (print-unreadable-object (aint stream :type t :identity t)
     (format stream "~S" (atomic-integer-value aint))))
 
-#-(or allegro ccl clasp cmu amilisp clisp ecl genera lispworks sbcl)
+#-(or allegro ccl clasp cmu amilisp clisp ecl egcl genera lispworks sbcl)
 (mark-not-implemented 'make-atomic-integer)
 (defun make-atomic-integer (&key (value 0))
   "Create an `ATOMIC-INTEGER` with initial value `VALUE`"
   (check-type value %atomic-integer-value)
-  #+(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks sbcl)
+  #+(or allegro ccl clasp amilisp clisp cmu ecl egcl genera lispworks sbcl)
   (let ((aint (%make-atomic-integer)))
     (setf (atomic-integer-value aint) value)
     aint)
-  #-(or allegro ccl clasp amilisp clisp cmu ecl genera lispworks sbcl)
+  #-(or allegro ccl clasp amilisp clisp cmu ecl egcl genera lispworks sbcl)
   (signal-not-implemented 'make-atomic-integer))
 
 (defun atomic-integer-compare-and-swap (atomic-integer old new)
