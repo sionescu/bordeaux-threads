@@ -17,6 +17,7 @@
         egcl
         genera
         mezzano
+        miser
         mkcl
         lispworks
         (and digitool ccl-5.1)
@@ -39,6 +40,7 @@
   :components ((:static-file "version.sexp")
                (:module "api-v1"
                 :pathname "apiv1/"
+                :if-feature (:not :miser)
                 :serial t
                 :components
                         ((:file "pkgdcl")
@@ -83,6 +85,7 @@
                          (:file "impl-egcl" :if-feature :egcl)
                          (:file "impl-genera" :if-feature :genera)
                          (:file "impl-mezzano" :if-feature :mezzano)
+                         (:file "impl-miser" :if-feature :miser)
                          (:file "impl-mkcl" :if-feature :mkcl)
                          (:file "impl-lispworks" :if-feature :lispworks)
                          (:file "impl-mcl" :if-feature :digitool)
@@ -106,10 +109,11 @@
   :depends-on (:bordeaux-threads :fiveam)
   :pathname "test/"
   :serial t
-  :components ((:file "tests-v1")
+  :components ((:file "tests-v1" :if-feature (:not :miser))
                (:file "pkgdcl")
                (:file "not-implemented")
                (:file "tests-v2"))
   :perform (test-op (o c)
+             #-miser
              (symbol-call :5am :run! :bordeaux-threads)
              (symbol-call :5am :run! :bordeaux-threads-2)))
