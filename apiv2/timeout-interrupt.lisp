@@ -3,11 +3,11 @@
 
 (in-package :bordeaux-threads-2)
 
-#-(or allegro clisp cmu genera sbcl)
+#-(or allegro clisp cmu genera miser sbcl)
 (define-condition interrupt ()
   ((tag :initarg :tag :reader interrupt-tag)))
 
-#-(or allegro clisp cmu genera sbcl)
+#-(or allegro clisp cmu genera miser sbcl)
 (defmacro with-timeout ((timeout) &body body)
   "Execute `BODY' and signal a condition of type TIMEOUT if the execution of
 BODY does not complete within `TIMEOUT' seconds. On implementations which do not

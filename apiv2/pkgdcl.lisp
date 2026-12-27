@@ -1,11 +1,18 @@
 ;;;; -*- Mode: LISP; Syntax: ANSI-Common-lisp; Base: 10; Package: CL-USER -*-
 ;;;; The above modeline is required for Genera. Do not change.
 
+;; Standalone bundles must load MISER-THREAD before DEFPACKAGE imports TIMEOUT.
+#+miser
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (require "miser-thread"))
+
 (defpackage :bt2
   (:nicknames :bordeaux-threads-2)
   (:use :common-lisp :alexandria :global-vars)
   #+abcl
   (:import-from :java #:jnew #:jcall #:jclass #:jmethod)
+  #+miser
+  (:import-from :miser-thread #:timeout)
   #+sbcl
   (:import-from :sb-ext #:timeout)
 

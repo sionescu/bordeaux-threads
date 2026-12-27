@@ -80,7 +80,7 @@
       '(:and)
       '(:or)))
 
-#-sbcl
+#-(or miser sbcl)
 (define-condition timeout (serious-condition)
   ((length :initform nil
              :initarg :length

@@ -3,14 +3,14 @@
 
 (in-package :bordeaux-threads-2)
 
-#-(or abcl allegro ccl ecl lispworks mezzano sbcl)
+#-(or abcl allegro ccl ecl lispworks mezzano miser sbcl)
 (defstruct (%semaphore
             (:constructor %make-semaphore (name counter)))
   name counter
   (lock               (make-lock))
   (condition-variable (%make-condition-variable nil)))
 
-#-(or abcl allegro ccl ecl lispworks mezzano sbcl)
+#-(or abcl allegro ccl ecl lispworks mezzano miser sbcl)
 (deftype semaphore () '%semaphore)
 
 (defun make-semaphore (&key name (count 0))
@@ -18,7 +18,7 @@
   (check-type name (or null string))
   (%make-semaphore name count))
 
-#-(or abcl allegro ccl ecl lispworks mezzano sbcl)
+#-(or abcl allegro ccl ecl lispworks mezzano miser sbcl)
 (defun %signal-semaphore (semaphore count)
   (with-lock-held ((%semaphore-lock semaphore))
     (incf (%semaphore-counter semaphore) count)
@@ -31,7 +31,7 @@ semaphore, then COUNT of them are woken up."
   (%signal-semaphore semaphore count)
   t)
 
-#-(or abcl allegro ccl ecl lispworks mezzano sbcl)
+#-(or abcl allegro ccl ecl lispworks mezzano miser sbcl)
 (defun %wait-on-semaphore (semaphore timeout)
   (with-lock-held ((%semaphore-lock semaphore))
     (if (plusp (%semaphore-counter semaphore))
