@@ -59,6 +59,24 @@
          (thread (make-thread (lambda () *some-special*))))
     (is (equal '(:more :local-value) (join-thread thread)))))
 
+(test standard-io-bindings.exported-symbol-is-bound
+  ;; FIND-SYMBOL rather than a literal BT2:+STANDARD-IO-BINDINGS+, so a
+  ;; missing export fails this test instead of the reader.
+  (multiple-value-bind (symbol status)
+      (find-symbol "+STANDARD-IO-BINDINGS+" :bt2)
+    (is (eq :external status))
+    (is (and symbol (boundp symbol)))))
+
+(test package.exported-variables-are-bound
+  ;; An exported *FOO* or +FOO+ symbol that has no value is a typo in
+  ;; the export list.
+  (do-external-symbols (symbol :bt2)
+    (let ((name (symbol-name symbol)))
+      (when (and (> (length name) 2)
+                 (member (char name 0) '(#\* #\+))
+                 (char= (char name 0) (char name (1- (length name)))))
+        (is (boundp symbol) "~S is exported but not bound" symbol)))))
+
 (defparameter *shared* 0)
 (defparameter *lock* (make-lock))
 

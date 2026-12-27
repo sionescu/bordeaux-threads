@@ -22,7 +22,7 @@
    #:threadp
    #:make-thread
    #:*default-special-bindings*
-   #:*standard-io-bindings*
+   #:+standard-io-bindings+
    #:current-thread
    #:all-threads
    #:start-multiprocessing
